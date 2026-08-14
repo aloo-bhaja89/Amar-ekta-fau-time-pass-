@@ -1,0 +1,403 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Special Greeting For You</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Dancing+Script:wght@600&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #ffe6ea;
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Scene 1: Teddy & Letter --- */
+        #scene1 {
+            text-align: center;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .teddy-container {
+            font-size: 120px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s;
+            user-select: none;
+        }
+
+        .teddy-container:hover {
+            transform: scale(1.05);
+        }
+
+        .mini-letter {
+            position: absolute;
+            bottom: 20px;
+            right: -10px;
+            font-size: 60px;
+            animation: pulse 2s infinite;
+        }
+
+        .instruction-text {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: #d6336c;
+            font-weight: 600;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1) rotate(-10deg); }
+            50% { transform: scale(1.1) rotate(0deg); }
+        }
+
+        /* --- Scene 2: Popup Overlay --- */
+        #popup {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            z-index: 100;
+        }
+
+        #popup.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .drag-hint {
+            color: white;
+            font-size: 1.1rem;
+            margin-bottom: 35px;
+            font-weight: 400;
+            letter-spacing: 1.5px;
+            animation: bounceUp 1.5s infinite;
+            text-transform: uppercase;
+        }
+
+        @keyframes bounceUp {
+            0%, 100% { transform: translateY(0); opacity: 0.7; }
+            50% { transform: translateY(-8px); opacity: 1; }
+        }
+
+        /* --- Envelope & Letter Mechanics --- */
+        .envelope-wrapper {
+            position: relative;
+            width: 320px;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            cursor: grab;
+            user-select: none;
+            perspective: 1000px; /* 3D Perspective for realistic depth */
+        }
+
+        .envelope-wrapper:active {
+            cursor: grabbing;
+        }
+
+        /* Inside Back Layer */
+        .envelope-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #e8c5ce;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+            z-index: 1;
+        }
+
+        /* The Paper / Letter inside */
+        .letter {
+            position: absolute;
+            width: 88%;
+            height: 160px;
+            background: #fffafa;
+            bottom: 8px;
+            z-index: 2;
+            transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            background-image: linear-gradient(to bottom, transparent 49%, #e2e2e2 50%, transparent 51%);
+        }
+
+        /* Floral Pattern SVG */
+        .floral-bg {
+            background-color: #fffafb;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='%23f0a8b8' fill-opacity='0.25'%3E%3Cpath d='M30 20c-2-3-6-4-8-2s-1 6 2 8c2 2 6 1 8-2zm0 0c2-3 6-4 8-2s1 6-2 8c-2 2-6 1-8-2zm0 0c-3-2-4-6-2-8s6-1 8 2c2 2 1 6-2 8zm0 0c-3 2-4 6-2 8s6 1 8-2c2-2 1-6-2-8z'/%3E%3Ccircle cx='30' cy='20' r='2' fill='%23d6336c' fill-opacity='0.35'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        /* Front Pocket */
+        .envelope-front {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            clip-path: polygon(0 0, 0 100%, 100% 100%, 100% 0, 50% 52%);
+            z-index: 3;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+            pointer-events: none;
+        }
+
+        /* Top Sealing Flap - Lifted 3D Effect */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            height: 125px;
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            transform-origin: top;
+            transform: rotateX(-12deg); /* Lifted slightly outwards */
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.6s, filter 0.6s;
+            z-index: 4;
+            border-radius: 12px 12px 0 0;
+            filter: drop-shadow(0px 8px 12px rgba(0, 0, 0, 0.25)); /* Deeper realistic shadow under flap */
+        }
+
+        /* Floral Stamp on Flap */
+        .stamp {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 32px;
+            height: 32px;
+            background: #e64980;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+            transition: opacity 0.3s;
+        }
+
+        /* Flap Open State */
+        .flap-open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+            filter: drop-shadow(0px -2px 4px rgba(0, 0, 0, 0.1));
+        }
+
+        .flap-open .stamp {
+            opacity: 0;
+        }
+
+        /* Letter Pulled State */
+        .letter-pulled .letter {
+            transform: translateY(-120px);
+            z-index: 5;
+        }
+
+        /* Letter Unfolded State */
+        .letter-unfolded .letter {
+            transform: translateY(-150px);
+            height: 350px;
+            width: 100%;
+            background-image: none;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            z-index: 5;
+        }
+
+        /* Letter Text & Content */
+        .letter-content {
+            padding: 25px 20px;
+            text-align: center;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: opacity 0.4s 0.3s, transform 0.4s 0.3s;
+        }
+
+        .letter-unfolded .letter-content {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .letter h1 {
+            font-family: 'Dancing Script', cursive;
+            color: #d6336c;
+            font-size: 2rem;
+            margin-bottom: 12px;
+        }
+
+        .letter p {
+            font-size: 0.92rem;
+            color: #444;
+            line-height: 1.6;
+        }
+
+        /* Close Button */
+        .close-btn {
+            position: absolute;
+            top: 25px;
+            right: 30px;
+            color: white;
+            font-size: 35px;
+            cursor: pointer;
+            z-index: 101;
+            display: none;
+        }
+
+        .active .close-btn {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Scene 1: The Teddy and the Letter -->
+    <div id="scene1">
+        <div class="teddy-container" onclick="openPopup()">
+            🧸
+            <div class="mini-letter">💌</div>
+        </div>
+        <div class="instruction-text">Click the letter!</div>
+    </div>
+
+    <!-- Scene 2: The Envelope Popup -->
+    <div id="popup">
+        <div class="close-btn" onclick="closePopup()">&times;</div>
+        <div class="drag-hint" id="hint-text">Drag Up to Open 👆</div>
+        
+        <div class="envelope-wrapper" id="envelope">
+            <div class="envelope-back"></div>
+            
+            <div class="letter">
+                <div class="letter-content">
+                    <h1>Hey Beautiful Soul! ✨</h1>
+                    <p>I just wanted to take a moment to make you smile. You are an absolutely amazing person, and the world is a better place with you in it. Keep shining, keep being your wonderful self, and never forget how special you are. <br><br>Have a beautiful day! 💖</p>
+                </div>
+            </div>
+            
+            <div class="envelope-front floral-bg"></div>
+            <div class="envelope-flap floral-bg">
+                <div class="stamp">🌸</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const popup = document.getElementById('popup');
+        const envelope = document.getElementById('envelope');
+        const hintText = document.getElementById('hint-text');
+        
+        let state = 0; 
+
+        function openPopup() {
+            popup.classList.add('active');
+            resetEnvelope();
+        }
+
+        function closePopup() {
+            popup.classList.remove('active');
+            resetEnvelope();
+        }
+
+        function resetEnvelope() {
+            envelope.className = 'envelope-wrapper';
+            state = 0;
+            hintText.innerHTML = "Drag Up to Open 👆";
+        }
+
+        // --- Bidirectional Drag / Swipe Mechanics ---
+        let startY = 0;
+        let isDragging = false;
+
+        envelope.addEventListener('mousedown', (e) => {
+            startY = e.clientY;
+            isDragging = true;
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            handleDragEnd(e.clientY);
+        });
+
+        envelope.addEventListener('touchstart', (e) => {
+            startY = e.touches[0].clientY;
+            isDragging = true;
+        });
+
+        window.addEventListener('touchend', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            handleDragEnd(e.changedTouches[0].clientY);
+        });
+
+        function handleDragEnd(endY) {
+            let distance = startY - endY;
+
+            // DRAG UP (OPEN)
+            if (distance > 30) {
+                if (state === 0) {
+                    envelope.classList.add('flap-open');
+                    hintText.innerHTML = "Drag Up to Pull Letter 👆";
+                    state = 1;
+                } 
+                else if (state === 1) {
+                    envelope.classList.add('letter-pulled');
+                    hintText.innerHTML = "Drag Up to Unfold 👆";
+                    state = 2;
+                } 
+                else if (state === 2) {
+                    envelope.classList.add('letter-unfolded');
+                    hintText.innerHTML = "Drag Down to Close 👇";
+                    state = 3;
+                }
+            }
+            
+            // DRAG DOWN (CLOSE)
+            else if (distance < -30) {
+                if (state === 3) {
+                    envelope.classList.remove('letter-unfolded');
+                    hintText.innerHTML = "Drag Down to Push Inside 👇";
+                    state = 2;
+                }
+                else if (state === 2) {
+                    envelope.classList.remove('letter-pulled');
+                    hintText.innerHTML = "Drag Down to Seal Flap 👇";
+                    state = 1;
+                }
+                else if (state === 1) {
+                    envelope.classList.remove('flap-open');
+                    hintText.innerHTML = "Drag Up to Open 👆";
+                    state = 0;
+                }
+            }
+        }
+    </script>
+
+</body>
+</html>
+
+
+ 
